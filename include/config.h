@@ -2,15 +2,17 @@
 
 #include <stdint.h>
 
-// GPIO pins (ESP32 side with I2C on 21/22)
+// GPIO pins
+// Main side (I2C, sensors, buttons, LED): GPIO 21/22 side
 #define PIN_I2C_SDA 21
 #define PIN_I2C_SCL 22
 #define PIN_DHT 4
 #define PIN_ONEWIRE 5
-#define PIN_PIR 18
 #define PIN_BTN_NEXT 23
 #define PIN_BTN_MODE 17
 #define PIN_LED_STATUS 16
+// VIN side (opposite row): PIR VCC + OUT on same side for easier wiring
+#define PIN_PIR 34
 
 // OLED
 #define SCREEN_WIDTH 128

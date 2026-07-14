@@ -1,0 +1,28 @@
+CompileFlags:
+  CompilationDatabase: compile_commands.json
+  Remove:
+    - -m*
+    - -fstrict-volatile-bitfields
+    - -fno-tree-switch-conversion
+    - -fno-jump-tables
+    - -freorder-blocks
+    - -fstack-protector
+    - -fexceptions
+    - -fno-rtti
+    - -MMD
+    - -ggdb
+    - -Os
+  Add:
+    - -Wno-unknown-warning-option
+    - -Wno-unused-command-line-argument
+    - -Wno-unknown-attributes
+    - -Wno-missing-field-initializers
+    - -std=gnu++17
+
+Diagnostics:
+  Suppress:
+    - pp_including_incomplete
+    - drv_unknown_argument
+
+Index:
+  Background: Build

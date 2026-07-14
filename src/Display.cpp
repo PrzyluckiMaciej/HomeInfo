@@ -60,12 +60,10 @@ bool DisplayManager::needsRefresh(uint32_t intervalMs) const {
 
 void DisplayManager::drawClock(const TimeService &time,
                                const WifiManager &wifi) {
-  char timeBuf[8];
-  char secBuf[4];
+  char clockBuf[12];
   char dateBuf[20];
 
-  time.getTimeString(timeBuf, sizeof(timeBuf));
-  time.getSecondsString(secBuf, sizeof(secBuf));
+  time.getClockString(clockBuf, sizeof(clockBuf));
   time.getDateString(dateBuf, sizeof(dateBuf));
 
   _display.setTextSize(1);
@@ -78,13 +76,12 @@ void DisplayManager::drawClock(const TimeService &time,
     _display.drawCircle(118, 4, 3, SH110X_WHITE);
   }
 
-  _display.setTextSize(4);
-  _display.setCursor(4, 18);
-  _display.print(timeBuf);
-
   _display.setTextSize(2);
-  _display.setCursor(108, 30);
-  _display.print(secBuf);
+  int16_t x1, y1;
+  uint16_t w, h;
+  _display.getTextBounds(clockBuf, 0, 0, &x1, &y1, &w, &h);
+  _display.setCursor((SCREEN_WIDTH - w) / 2, 22);
+  _display.print(clockBuf);
 
   _display.setTextSize(1);
   _display.setCursor(0, 54);

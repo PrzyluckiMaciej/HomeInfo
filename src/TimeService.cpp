@@ -85,10 +85,10 @@ void TimeService::getTimeString(char *buf, size_t len) const {
   strftime(buf, len, "%H:%M", &timeinfo);
 }
 
-void TimeService::getSecondsString(char *buf, size_t len) const {
+void TimeService::getClockString(char *buf, size_t len) const {
   if (!_synced || len == 0) {
     if (len > 0) {
-      snprintf(buf, len, "--");
+      snprintf(buf, len, "--:--:--");
     }
     return;
   }
@@ -96,7 +96,7 @@ void TimeService::getSecondsString(char *buf, size_t len) const {
   time_t now = time(nullptr);
   struct tm timeinfo;
   localtime_r(&now, &timeinfo);
-  strftime(buf, len, "%S", &timeinfo);
+  strftime(buf, len, "%H:%M:%S", &timeinfo);
 }
 
 void TimeService::getDateString(char *buf, size_t len) const {

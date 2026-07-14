@@ -11,7 +11,7 @@ public:
   void forceResync();
 
   void getTimeString(char *buf, size_t len) const;
-  void getSecondsString(char *buf, size_t len) const;
+  void getClockString(char *buf, size_t len) const;
   void getDateString(char *buf, size_t len) const;
   void getUptimeString(char *buf, size_t len) const;
 

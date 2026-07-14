@@ -60,7 +60,7 @@ const char *DisplayManager::panelLabel(ScreenId screen) const {
 }
 
 void DisplayManager::drawNavbar(const WifiManager &wifi) {
-  const char *label = _refreshing ? "Sync" : panelLabel(_screen);
+  const char *label = panelLabel(_screen);
 
   _display.setTextSize(1);
   _display.setCursor(0, 0);
@@ -71,14 +71,7 @@ void DisplayManager::drawNavbar(const WifiManager &wifi) {
   _display.getTextBounds(label, 0, 0, &x1, &y1, &w, &h);
 
   const int16_t labelX = SCREEN_WIDTH - static_cast<int16_t>(w);
-  if (_refreshing) {
-    const bool pulse = (millis() / 300) % 2;
-    if (pulse) {
-      _display.fillCircle(labelX - 6, 3, 2, SH110X_WHITE);
-    } else {
-      _display.drawCircle(labelX - 6, 3, 2, SH110X_WHITE);
-    }
-  } else if (wifi.isConnected()) {
+  if (wifi.isConnected()) {
     _display.fillCircle(labelX - 6, 3, 2, SH110X_WHITE);
   } else {
     _display.drawCircle(labelX - 6, 3, 2, SH110X_WHITE);
@@ -106,31 +99,132 @@ void DisplayManager::nextScreen() {
 
 void DisplayManager::requestRefresh() { _lastRenderMs = 0; }
 
-void DisplayManager::setRefreshing(bool active) {
-  _refreshing = active;
-  _lastRenderMs = 0;
-}
-
-void DisplayManager::drawRefreshOverlay() {
-  static const char *dots[] = {"", ".", "..", "..."};
-  const char *dot = dots[(millis() / REFRESH_OVERLAY_MS) % 4];
-
-  _display.fillRect(0, 50, SCREEN_WIDTH, 14, SH110X_WHITE);
-  _display.setTextColor(SH110X_BLACK);
-
-  char msg[16];
-  snprintf(msg, sizeof(msg), "Updating%s", dot);
-  int16_t x1, y1;
-  uint16_t w, h;
-  _display.setTextSize(1);
-  _display.getTextBounds(msg, 0, 0, &x1, &y1, &w, &h);
-  _display.setCursor((SCREEN_WIDTH - w) / 2, 53);
-  _display.print(msg);
-
-  _display.setTextColor(SH110X_WHITE);
-}
-
 ScreenId DisplayManager::currentScreen() const { return _screen; }
+
+namespace {
+constexpr int16_t WIPE_CENTER_X = SCREEN_WIDTH / 2;
+constexpr int16_t WIPE_CENTER_Y = SCREEN_HEIGHT / 2;
+// Radius that reaches all four screen corners from center.
+constexpr int16_t WIPE_MAX_RADIUS = 73;
+
+int16_t horizontalHalfWidth(int32_t radiusSq, int32_t dy) {
+  const int32_t dySq = dy * dy;
+  if (dySq > radiusSq) {
+    return -1;
+  }
+
+  const int32_t dxMaxSq = radiusSq - dySq;
+  int16_t halfWidth = 0;
+  while (static_cast<int32_t>(halfWidth + 1) * (halfWidth + 1) <= dxMaxSq) {
+    ++halfWidth;
+  }
+  return halfWidth;
+}
+} // namespace
+
+void DisplayManager::drawCloseMask(uint8_t step, uint8_t totalSteps) {
+  if (step == 0) {
+    return;
+  }
+
+  if (step >= totalSteps) {
+    _display.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SH110X_BLACK);
+    return;
+  }
+
+  const int16_t radius =
+      (WIPE_MAX_RADIUS * static_cast<int16_t>(step)) / totalSteps;
+  if (radius > 0) {
+    _display.fillCircle(WIPE_CENTER_X, WIPE_CENTER_Y, radius, SH110X_BLACK);
+  }
+}
+
+void DisplayManager::drawOpenMask(uint8_t step, uint8_t totalSteps) {
+  if (step >= totalSteps) {
+    return;
+  }
+
+  if (step == 0) {
+    _display.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SH110X_BLACK);
+    return;
+  }
+
+  const int16_t radius =
+      (WIPE_MAX_RADIUS * static_cast<int16_t>(step)) / totalSteps;
+  if (radius <= 0) {
+    _display.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SH110X_BLACK);
+    return;
+  }
+
+  const int32_t radiusSq = static_cast<int32_t>(radius) * radius;
+
+  for (int16_t y = 0; y < SCREEN_HEIGHT; y++) {
+    const int16_t halfWidth =
+        horizontalHalfWidth(radiusSq, y - WIPE_CENTER_Y);
+    if (halfWidth < 0) {
+      _display.fillRect(0, y, SCREEN_WIDTH, 1, SH110X_BLACK);
+      continue;
+    }
+
+    const int16_t left = WIPE_CENTER_X - halfWidth;
+    const int16_t right = WIPE_CENTER_X + halfWidth;
+
+    if (left > 0) {
+      _display.fillRect(0, y, left, 1, SH110X_BLACK);
+    }
+    if (right + 1 < SCREEN_WIDTH) {
+      _display.fillRect(right + 1, y, SCREEN_WIDTH - right - 1, 1,
+                        SH110X_BLACK);
+    }
+  }
+}
+
+void DisplayManager::drawScreen(const TimeService &time, const Sensors &sensors,
+                                const WifiManager &wifi) {
+  _display.clearDisplay();
+  drawNavbar(wifi);
+
+  switch (_screen) {
+  case SCREEN_CLOCK:
+    drawClock(time);
+    break;
+  case SCREEN_CLIMATE:
+    drawClimate(sensors);
+    break;
+  case SCREEN_STATUS:
+    drawStatus(time, sensors, wifi);
+    break;
+  default:
+    break;
+  }
+}
+
+void DisplayManager::playRefreshAnimation(const TimeService &time,
+                                          const Sensors &sensors,
+                                          const WifiManager &wifi,
+                                          void (*refreshWork)()) {
+  const uint8_t steps = REFRESH_WIPE_STEPS;
+
+  for (uint8_t step = 0; step <= steps; step++) {
+    drawScreen(time, sensors, wifi);
+    drawCloseMask(step, steps);
+    _display.display();
+    delay(REFRESH_WIPE_FRAME_MS);
+  }
+
+  if (refreshWork) {
+    refreshWork();
+  }
+
+  for (uint8_t step = 0; step <= steps; step++) {
+    drawScreen(time, sensors, wifi);
+    drawOpenMask(step, steps);
+    _display.display();
+    delay(REFRESH_WIPE_FRAME_MS);
+  }
+
+  _lastRenderMs = millis();
+}
 
 bool DisplayManager::needsRefresh(uint32_t intervalMs) const {
   return (millis() - _lastRenderMs) >= intervalMs;
@@ -209,35 +303,13 @@ void DisplayManager::drawStatus(const TimeService &time,
 void DisplayManager::render(const TimeService &time, const Sensors &sensors,
                             const WifiManager &wifi) {
   const uint32_t refreshInterval =
-      _refreshing ? REFRESH_OVERLAY_MS
-                  : ((_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH
-                                               : DISPLAY_REFRESH * 2);
+      (_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH : DISPLAY_REFRESH * 2;
 
   if (!needsRefresh(refreshInterval)) {
     return;
   }
 
-  _display.clearDisplay();
-  drawNavbar(wifi);
-
-  switch (_screen) {
-  case SCREEN_CLOCK:
-    drawClock(time);
-    break;
-  case SCREEN_CLIMATE:
-    drawClimate(sensors);
-    break;
-  case SCREEN_STATUS:
-    drawStatus(time, sensors, wifi);
-    break;
-  default:
-    break;
-  }
-
-  if (_refreshing) {
-    drawRefreshOverlay();
-  }
-
+  drawScreen(time, sensors, wifi);
   _display.display();
   _lastRenderMs = millis();
 }

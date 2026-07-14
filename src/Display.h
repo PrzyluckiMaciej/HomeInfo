@@ -26,8 +26,10 @@ public:
   void nextScreen();
   void prevScreen();
   void requestRefresh();
-  void setRefreshing(bool active);
   ScreenId currentScreen() const;
+
+  void playRefreshAnimation(const TimeService &time, const Sensors &sensors,
+                            const WifiManager &wifi, void (*refreshWork)());
 
   void render(const TimeService &time, const Sensors &sensors,
               const WifiManager &wifi);
@@ -40,13 +42,14 @@ private:
 
   uint8_t scanI2CAddress();
   const char *panelLabel(ScreenId screen) const;
+  void drawScreen(const TimeService &time, const Sensors &sensors,
+                  const WifiManager &wifi);
   void drawNavbar(const WifiManager &wifi);
   void drawClock(const TimeService &time);
   void drawClimate(const Sensors &sensors);
   void drawStatus(const TimeService &time, const Sensors &sensors,
                   const WifiManager &wifi);
-  void drawRefreshOverlay();
+  void drawCloseMask(uint8_t step, uint8_t totalSteps);
+  void drawOpenMask(uint8_t step, uint8_t totalSteps);
   bool needsRefresh(uint32_t intervalMs) const;
-
-  bool _refreshing = false;
 };

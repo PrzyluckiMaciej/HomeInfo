@@ -56,6 +56,15 @@ void setup() {
   Serial.println("[Main] Setup complete");
 }
 
+void performHoldRefresh() {
+  sensors.readNow();
+  if (wifi.isConnected()) {
+    timeService.forceResync();
+  } else {
+    Serial.println("[Main] Hold refresh: skipped NTP (no WiFi)");
+  }
+}
+
 void loop() {
   wifi.loop();
 
@@ -77,20 +86,7 @@ void loop() {
   }
 
   if (inputs.consumeHoldRefresh()) {
-    display.setRefreshing(true);
-    display.render(timeService, sensors, wifi);
-
-    sensors.readNow();
-    display.render(timeService, sensors, wifi);
-
-    if (wifi.isConnected()) {
-      timeService.forceResync();
-    } else {
-      Serial.println("[Main] Hold refresh: skipped NTP (no WiFi)");
-    }
-
-    display.setRefreshing(false);
-    display.requestRefresh();
+    display.playRefreshAnimation(timeService, sensors, wifi, performHoldRefresh);
   }
 
   inputs.updateLed(wifi.isConnected(), wifi.isConnecting(), sensors.isHealthy());

@@ -9,48 +9,71 @@ void Inputs::begin() {
   digitalWrite(PIN_LED_STATUS, LOW);
 }
 
-bool Inputs::readDebounced(uint8_t pin, bool &stable, uint32_t &lastChangeMs) {
+void Inputs::updateButton(uint8_t pin, bool &stable, uint32_t &lastChangeMs,
+                          uint32_t &pressStartMs, bool &holdFired,
+                          bool &tapPending) {
   const bool reading = digitalRead(pin) == LOW;
   const uint32_t now = millis();
 
   if (reading != stable) {
     if ((now - lastChangeMs) >= BUTTON_DEBOUNCE_MS) {
+      const bool wasPressed = stable;
       stable = reading;
       lastChangeMs = now;
-      if (reading) {
-        return true;
+
+      if (!wasPressed && stable) {
+        pressStartMs = now;
+        holdFired = false;
+      } else if (wasPressed && !stable) {
+        if (!holdFired && (now - pressStartMs) < BUTTON_HOLD_MS) {
+          tapPending = true;
+        }
       }
     }
-  } else {
-    lastChangeMs = now;
+    return;
   }
 
-  return false;
+  lastChangeMs = now;
+
+  if (!stable || holdFired) {
+    return;
+  }
+
+  if ((now - pressStartMs) >= BUTTON_HOLD_MS) {
+    holdFired = true;
+    _holdRefresh = true;
+    Serial.println("[Inputs] Button held — refresh requested");
+  }
 }
 
 void Inputs::loop() {
-  if (readDebounced(PIN_BTN_PREV, _btnPrevStable, _btnPrevLastChangeMs)) {
-    _prevPressed = true;
-  }
-
-  if (readDebounced(PIN_BTN_NEXT, _btnNextStable, _btnNextLastChangeMs)) {
-    _nextPressed = true;
-  }
+  updateButton(PIN_BTN_PREV, _btnPrevStable, _btnPrevLastChangeMs,
+               _btnPrevPressStartMs, _btnPrevHoldFired, _prevTap);
+  updateButton(PIN_BTN_NEXT, _btnNextStable, _btnNextLastChangeMs,
+               _btnNextPressStartMs, _btnNextHoldFired, _nextTap);
 }
 
 bool Inputs::wasPrevPressed() {
-  if (!_prevPressed) {
+  if (!_prevTap) {
     return false;
   }
-  _prevPressed = false;
+  _prevTap = false;
   return true;
 }
 
 bool Inputs::wasNextPressed() {
-  if (!_nextPressed) {
+  if (!_nextTap) {
     return false;
   }
-  _nextPressed = false;
+  _nextTap = false;
+  return true;
+}
+
+bool Inputs::consumeHoldRefresh() {
+  if (!_holdRefresh) {
+    return false;
+  }
+  _holdRefresh = false;
   return true;
 }
 

@@ -20,6 +20,7 @@ public:
   bool isHealthy() const;
   uint32_t lastReadAgeMs() const;
   int deviceCount() const;
+  void readNow();
 
 private:
   DHT _dht;

@@ -82,6 +82,11 @@ void Sensors::loop() {
   }
 }
 
+void Sensors::readNow() {
+  Serial.println("[Sensors] Manual read requested");
+  readSensors();
+}
+
 float Sensors::temperatureC() const { return _temperatureC; }
 float Sensors::humidityPct() const { return _humidityPct; }
 float Sensors::dhtTemperatureC() const { return _dhtTemperatureC; }

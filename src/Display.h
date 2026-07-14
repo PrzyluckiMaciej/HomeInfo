@@ -23,8 +23,10 @@ public:
   DisplayManager();
 
   bool begin();
-  void prevScreen();
   void nextScreen();
+  void prevScreen();
+  void requestRefresh();
+  void setRefreshing(bool active);
   ScreenId currentScreen() const;
 
   void render(const TimeService &time, const Sensors &sensors,
@@ -43,5 +45,8 @@ private:
   void drawClimate(const Sensors &sensors);
   void drawStatus(const TimeService &time, const Sensors &sensors,
                   const WifiManager &wifi);
+  void drawRefreshOverlay();
   bool needsRefresh(uint32_t intervalMs) const;
+
+  bool _refreshing = false;
 };

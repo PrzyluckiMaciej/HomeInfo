@@ -76,6 +76,23 @@ void loop() {
     display.nextScreen();
   }
 
+  if (inputs.consumeHoldRefresh()) {
+    display.setRefreshing(true);
+    display.render(timeService, sensors, wifi);
+
+    sensors.readNow();
+    display.render(timeService, sensors, wifi);
+
+    if (wifi.isConnected()) {
+      timeService.forceResync();
+    } else {
+      Serial.println("[Main] Hold refresh: skipped NTP (no WiFi)");
+    }
+
+    display.setRefreshing(false);
+    display.requestRefresh();
+  }
+
   inputs.updateLed(wifi.isConnected(), wifi.isConnecting(), sensors.isHealthy());
 
   display.render(timeService, sensors, wifi);

@@ -60,7 +60,7 @@ const char *DisplayManager::panelLabel(ScreenId screen) const {
 }
 
 void DisplayManager::drawNavbar(const WifiManager &wifi) {
-  const char *label = panelLabel(_screen);
+  const char *label = _refreshing ? "Sync" : panelLabel(_screen);
 
   _display.setTextSize(1);
   _display.setCursor(0, 0);
@@ -71,7 +71,14 @@ void DisplayManager::drawNavbar(const WifiManager &wifi) {
   _display.getTextBounds(label, 0, 0, &x1, &y1, &w, &h);
 
   const int16_t labelX = SCREEN_WIDTH - static_cast<int16_t>(w);
-  if (wifi.isConnected()) {
+  if (_refreshing) {
+    const bool pulse = (millis() / 300) % 2;
+    if (pulse) {
+      _display.fillCircle(labelX - 6, 3, 2, SH110X_WHITE);
+    } else {
+      _display.drawCircle(labelX - 6, 3, 2, SH110X_WHITE);
+    }
+  } else if (wifi.isConnected()) {
     _display.fillCircle(labelX - 6, 3, 2, SH110X_WHITE);
   } else {
     _display.drawCircle(labelX - 6, 3, 2, SH110X_WHITE);
@@ -95,6 +102,32 @@ void DisplayManager::nextScreen() {
   _screen = static_cast<ScreenId>((static_cast<uint8_t>(_screen) + 1) %
                                   SCREEN_COUNT);
   _lastRenderMs = 0;
+}
+
+void DisplayManager::requestRefresh() { _lastRenderMs = 0; }
+
+void DisplayManager::setRefreshing(bool active) {
+  _refreshing = active;
+  _lastRenderMs = 0;
+}
+
+void DisplayManager::drawRefreshOverlay() {
+  static const char *dots[] = {"", ".", "..", "..."};
+  const char *dot = dots[(millis() / REFRESH_OVERLAY_MS) % 4];
+
+  _display.fillRect(0, 50, SCREEN_WIDTH, 14, SH110X_WHITE);
+  _display.setTextColor(SH110X_BLACK);
+
+  char msg[16];
+  snprintf(msg, sizeof(msg), "Updating%s", dot);
+  int16_t x1, y1;
+  uint16_t w, h;
+  _display.setTextSize(1);
+  _display.getTextBounds(msg, 0, 0, &x1, &y1, &w, &h);
+  _display.setCursor((SCREEN_WIDTH - w) / 2, 53);
+  _display.print(msg);
+
+  _display.setTextColor(SH110X_WHITE);
 }
 
 ScreenId DisplayManager::currentScreen() const { return _screen; }
@@ -176,7 +209,9 @@ void DisplayManager::drawStatus(const TimeService &time,
 void DisplayManager::render(const TimeService &time, const Sensors &sensors,
                             const WifiManager &wifi) {
   const uint32_t refreshInterval =
-      (_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH : DISPLAY_REFRESH * 2;
+      _refreshing ? REFRESH_OVERLAY_MS
+                  : ((_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH
+                                               : DISPLAY_REFRESH * 2);
 
   if (!needsRefresh(refreshInterval)) {
     return;
@@ -197,6 +232,10 @@ void DisplayManager::render(const TimeService &time, const Sensors &sensors,
     break;
   default:
     break;
+  }
+
+  if (_refreshing) {
+    drawRefreshOverlay();
   }
 
   _display.display();

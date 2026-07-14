@@ -22,8 +22,8 @@ void printBootSummary() {
   Serial.println("Pin map:");
   Serial.printf("  I2C SDA/SCL: %d/%d\n", PIN_I2C_SDA, PIN_I2C_SCL);
   Serial.printf("  DHT11: %d, DS18B20: %d\n", PIN_DHT, PIN_ONEWIRE);
-  Serial.printf("  PIR: %d, BTN: %d/%d, LED: %d\n", PIN_PIR, PIN_BTN_NEXT,
-                PIN_BTN_MODE, PIN_LED_STATUS);
+  Serial.printf("  BTN: %d/%d, LED: %d\n", PIN_BTN_NEXT, PIN_BTN_MODE,
+                PIN_LED_STATUS);
   Serial.println();
 }
 
@@ -42,7 +42,7 @@ void setup() {
     }
   }
 
-  display.render(timeService, sensors, wifi, inputs);
+  display.render(timeService, sensors, wifi);
 
   wifi.begin();
   if (wifi.isConnected()) {
@@ -53,7 +53,6 @@ void setup() {
 
   sensors.begin();
 
-  display.wake();
   Serial.println("[Main] Setup complete");
 }
 
@@ -69,28 +68,15 @@ void loop() {
   sensors.loop();
   inputs.loop();
 
-  if (inputs.shouldWakeDisplay()) {
-    display.wake();
-  } else if (inputs.shouldSleepDisplay()) {
-    display.sleep();
-  }
-
   if (inputs.wasNextPressed()) {
     display.nextScreen();
-  }
-
-  if (inputs.wasModePressed()) {
-    inputs.toggleAutoSleep();
   }
 
   if (inputs.consumeNtpResyncRequest() && wifi.isConnected()) {
     timeService.forceResync();
   }
 
-  inputs.updateLed(wifi.isConnected(), wifi.isConnecting(), sensors.isHealthy(),
-                 display.isAwake());
+  inputs.updateLed(wifi.isConnected(), wifi.isConnecting(), sensors.isHealthy());
 
-  if (display.isAwake()) {
-    display.render(timeService, sensors, wifi, inputs);
-  }
+  display.render(timeService, sensors, wifi);
 }

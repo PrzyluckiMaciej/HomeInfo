@@ -1,10 +1,8 @@
 #include "Display.h"
 
-#include "Inputs.h"
 #include "Sensors.h"
 #include "TimeService.h"
 #include "WifiManager.h"
-
 DisplayManager::DisplayManager()
     : _display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET) {}
 
@@ -45,29 +43,6 @@ bool DisplayManager::begin() {
   Serial.printf("[Display] Initialized at 0x%02X\n", _detectedAddr);
   return true;
 }
-
-void DisplayManager::wake() {
-  if (_awake) {
-    return;
-  }
-
-  _awake = true;
-  _display.ssd1306_command(SSD1306_DISPLAYON);
-  _lastRenderMs = 0;
-}
-
-void DisplayManager::sleep() {
-  if (!_awake) {
-    return;
-  }
-
-  _awake = false;
-  _display.clearDisplay();
-  _display.display();
-  _display.ssd1306_command(SSD1306_DISPLAYOFF);
-}
-
-bool DisplayManager::isAwake() const { return _awake; }
 
 void DisplayManager::nextScreen() {
   _screen = static_cast<ScreenId>((static_cast<uint8_t>(_screen) + 1) %
@@ -148,9 +123,7 @@ void DisplayManager::drawClimate(const Sensors &sensors) {
 
 void DisplayManager::drawStatus(const TimeService &time,
                                 const Sensors &sensors,
-                                const WifiManager &wifi,
-                                const Inputs &inputs) {
-  char uptimeBuf[20];
+                                const WifiManager &wifi) {  char uptimeBuf[20];
   time.getUptimeString(uptimeBuf, sizeof(uptimeBuf));
 
   _display.setTextSize(1);
@@ -166,22 +139,14 @@ void DisplayManager::drawStatus(const TimeService &time,
   }
 
   _display.printf("Time: %s\n", time.timeSynced() ? "synced" : "no sync");
-  _display.printf("Motion: %s\n", inputs.motionDetected() ? "yes" : "no");
-  _display.printf("Sleep: %s\n",
-                  inputs.autoSleepEnabled() ? "auto" : "always on");
   _display.printf("Sensors: %ds ago\n", sensors.lastReadAgeMs() / 1000);
   _display.print("Up: ");
   _display.print(uptimeBuf);
 }
 
 void DisplayManager::render(const TimeService &time, const Sensors &sensors,
-                            const WifiManager &wifi, const Inputs &inputs) {
-  if (!_awake) {
-    return;
-  }
-
-  const uint32_t refreshInterval =
-      (_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH : DISPLAY_REFRESH * 2;
+                            const WifiManager &wifi) {
+  const uint32_t refreshInterval =      (_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH : DISPLAY_REFRESH * 2;
 
   if (!needsRefresh(refreshInterval)) {
     return;
@@ -197,9 +162,8 @@ void DisplayManager::render(const TimeService &time, const Sensors &sensors,
     drawClimate(sensors);
     break;
   case SCREEN_STATUS:
-    drawStatus(time, sensors, wifi, inputs);
-    break;
-  default:
+    drawStatus(time, sensors, wifi);
+    break;  default:
     break;
   }
 

@@ -23,6 +23,7 @@ public:
   DisplayManager();
 
   bool begin();
+  void prevScreen();
   void nextScreen();
   ScreenId currentScreen() const;
 
@@ -36,7 +37,9 @@ private:
   uint8_t _detectedAddr = OLED_I2C_ADDR;
 
   uint8_t scanI2CAddress();
-  void drawClock(const TimeService &time, const WifiManager &wifi);
+  const char *panelLabel(ScreenId screen) const;
+  void drawNavbar(const WifiManager &wifi);
+  void drawClock(const TimeService &time);
   void drawClimate(const Sensors &sensors);
   void drawStatus(const TimeService &time, const Sensors &sensors,
                   const WifiManager &wifi);

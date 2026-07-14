@@ -7,9 +7,13 @@
 #define PIN_I2C_SCL 22
 #define PIN_DHT 4
 #define PIN_ONEWIRE 5
-#define PIN_BTN_NEXT 23
-#define PIN_BTN_MODE 17
+#define PIN_BTN_PREV 23
+#define PIN_BTN_NEXT 17
 #define PIN_LED_STATUS 16
+
+// Layout
+#define NAVBAR_HEIGHT 12
+#define CONTENT_TOP 14
 
 // OLED
 #define SCREEN_WIDTH 128
@@ -33,6 +37,3 @@
 // NTP servers
 #define NTP_SERVER_PRIMARY "pool.ntp.org"
 #define NTP_SERVER_SECONDARY "time.google.com"
-
-// Double-tap window for NTP force resync (Button 2)
-#define DOUBLE_TAP_WINDOW_MS 400

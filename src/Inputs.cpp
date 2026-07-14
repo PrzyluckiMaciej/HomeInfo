@@ -3,8 +3,8 @@
 #include "config.h"
 
 void Inputs::begin() {
+  pinMode(PIN_BTN_PREV, INPUT_PULLUP);
   pinMode(PIN_BTN_NEXT, INPUT_PULLUP);
-  pinMode(PIN_BTN_MODE, INPUT_PULLUP);
   pinMode(PIN_LED_STATUS, OUTPUT);
   digitalWrite(PIN_LED_STATUS, LOW);
 }
@@ -29,23 +29,21 @@ bool Inputs::readDebounced(uint8_t pin, bool &stable, uint32_t &lastChangeMs) {
 }
 
 void Inputs::loop() {
+  if (readDebounced(PIN_BTN_PREV, _btnPrevStable, _btnPrevLastChangeMs)) {
+    _prevPressed = true;
+  }
+
   if (readDebounced(PIN_BTN_NEXT, _btnNextStable, _btnNextLastChangeMs)) {
     _nextPressed = true;
   }
+}
 
-  if (readDebounced(PIN_BTN_MODE, _btnModeStable, _btnModeLastChangeMs)) {
-    const uint32_t now = millis();
-    if ((now - _lastModeTapMs) <= DOUBLE_TAP_WINDOW_MS) {
-      _modeTapCount++;
-      if (_modeTapCount >= 2) {
-        _ntpResyncRequested = true;
-        _modeTapCount = 0;
-      }
-    } else {
-      _modeTapCount = 1;
-    }
-    _lastModeTapMs = now;
+bool Inputs::wasPrevPressed() {
+  if (!_prevPressed) {
+    return false;
   }
+  _prevPressed = false;
+  return true;
 }
 
 bool Inputs::wasNextPressed() {
@@ -53,14 +51,6 @@ bool Inputs::wasNextPressed() {
     return false;
   }
   _nextPressed = false;
-  return true;
-}
-
-bool Inputs::consumeNtpResyncRequest() {
-  if (!_ntpResyncRequested) {
-    return false;
-  }
-  _ntpResyncRequested = false;
   return true;
 }
 

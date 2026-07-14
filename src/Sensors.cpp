@@ -19,6 +19,28 @@ bool Sensors::begin() {
   return true;
 }
 
+void Sensors::logReadings() const {
+  Serial.print("[Sensors] DS18B20: ");
+  if (_tempValid) {
+    Serial.printf("%.1f C", _temperatureC);
+  } else {
+    Serial.print("FAIL");
+  }
+
+  Serial.print(" | DHT11: ");
+  if (_humidityValid) {
+    Serial.printf("%.0f%% RH", _humidityPct);
+  } else {
+    Serial.print("humidity FAIL");
+  }
+
+  if (!isnan(_dhtTemperatureC)) {
+    Serial.printf(", %.1f C", _dhtTemperatureC);
+  }
+
+  Serial.println();
+}
+
 void Sensors::readSensors() {
   if (_deviceCount > 0) {
     _dallas.requestTemperatures();
@@ -50,6 +72,7 @@ void Sensors::readSensors() {
   }
 
   _lastReadMs = millis();
+  logReadings();
 }
 
 void Sensors::loop() {

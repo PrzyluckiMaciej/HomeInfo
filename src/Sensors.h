@@ -35,4 +35,5 @@ private:
   uint32_t _lastReadMs = 0;
 
   void readSensors();
+  void logReadings() const;
 };

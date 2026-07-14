@@ -46,6 +46,51 @@ bool DisplayManager::begin() {
   return true;
 }
 
+const char *DisplayManager::panelLabel(ScreenId screen) const {
+  switch (screen) {
+  case SCREEN_CLOCK:
+    return "Time";
+  case SCREEN_CLIMATE:
+    return "Climate";
+  case SCREEN_STATUS:
+    return "Status";
+  default:
+    return "?";
+  }
+}
+
+void DisplayManager::drawNavbar(const WifiManager &wifi) {
+  const char *label = panelLabel(_screen);
+
+  _display.setTextSize(1);
+  _display.setCursor(0, 0);
+  _display.print("HomeInfo");
+
+  int16_t x1, y1;
+  uint16_t w, h;
+  _display.getTextBounds(label, 0, 0, &x1, &y1, &w, &h);
+
+  const int16_t labelX = SCREEN_WIDTH - static_cast<int16_t>(w);
+  if (wifi.isConnected()) {
+    _display.fillCircle(labelX - 6, 3, 2, SH110X_WHITE);
+  } else {
+    _display.drawCircle(labelX - 6, 3, 2, SH110X_WHITE);
+  }
+
+  _display.setCursor(labelX, 0);
+  _display.print(label);
+
+  _display.drawLine(0, NAVBAR_HEIGHT - 1, SCREEN_WIDTH - 1, NAVBAR_HEIGHT - 1,
+                    SH110X_WHITE);
+}
+
+void DisplayManager::prevScreen() {
+  _screen = static_cast<ScreenId>((static_cast<uint8_t>(_screen) +
+                                   SCREEN_COUNT - 1) %
+                                  SCREEN_COUNT);
+  _lastRenderMs = 0;
+}
+
 void DisplayManager::nextScreen() {
   _screen = static_cast<ScreenId>((static_cast<uint8_t>(_screen) + 1) %
                                   SCREEN_COUNT);
@@ -58,47 +103,33 @@ bool DisplayManager::needsRefresh(uint32_t intervalMs) const {
   return (millis() - _lastRenderMs) >= intervalMs;
 }
 
-void DisplayManager::drawClock(const TimeService &time,
-                               const WifiManager &wifi) {
+void DisplayManager::drawClock(const TimeService &time) {
   char clockBuf[12];
   char dateBuf[20];
 
   time.getClockString(clockBuf, sizeof(clockBuf));
   time.getDateString(dateBuf, sizeof(dateBuf));
 
-  _display.setTextSize(1);
-  _display.setCursor(0, 0);
-  _display.print("HomeInfo");
-
-  if (wifi.isConnected()) {
-    _display.fillCircle(118, 4, 3, SH110X_WHITE);
-  } else {
-    _display.drawCircle(118, 4, 3, SH110X_WHITE);
-  }
-
   _display.setTextSize(2);
   int16_t x1, y1;
   uint16_t w, h;
   _display.getTextBounds(clockBuf, 0, 0, &x1, &y1, &w, &h);
-  _display.setCursor((SCREEN_WIDTH - w) / 2, 22);
+  _display.setCursor((SCREEN_WIDTH - w) / 2, CONTENT_TOP + 8);
   _display.print(clockBuf);
 
   _display.setTextSize(1);
-  _display.setCursor(0, 54);
+  _display.getTextBounds(dateBuf, 0, 0, &x1, &y1, &w, &h);
+  _display.setCursor((SCREEN_WIDTH - w) / 2, 54);
   _display.print(dateBuf);
 }
 
 void DisplayManager::drawClimate(const Sensors &sensors) {
   _display.setTextSize(1);
-  _display.setCursor(0, 0);
-  _display.print("Climate");
-
-  _display.setTextSize(1);
-  _display.setCursor(0, 16);
+  _display.setCursor(0, CONTENT_TOP);
   _display.print("Temperature");
 
   _display.setTextSize(3);
-  _display.setCursor(0, 28);
+  _display.setCursor(0, CONTENT_TOP + 12);
   if (sensors.tempValid()) {
     _display.printf("%.1f C", sensors.temperatureC());
   } else {
@@ -115,7 +146,7 @@ void DisplayManager::drawClimate(const Sensors &sensors) {
   }
 
   if (!sensors.isHealthy()) {
-    _display.setCursor(90, 0);
+    _display.setCursor(90, CONTENT_TOP);
     _display.print("STALE");
   }
 }
@@ -127,9 +158,7 @@ void DisplayManager::drawStatus(const TimeService &time,
   time.getUptimeString(uptimeBuf, sizeof(uptimeBuf));
 
   _display.setTextSize(1);
-  _display.setCursor(0, 0);
-  _display.println("Status");
-
+  _display.setCursor(0, CONTENT_TOP);
   _display.printf("IP: %s\n", wifi.localIp().c_str());
 
   if (wifi.isConnected()) {
@@ -154,10 +183,11 @@ void DisplayManager::render(const TimeService &time, const Sensors &sensors,
   }
 
   _display.clearDisplay();
+  drawNavbar(wifi);
 
   switch (_screen) {
   case SCREEN_CLOCK:
-    drawClock(time, wifi);
+    drawClock(time);
     break;
   case SCREEN_CLIMATE:
     drawClimate(sensors);

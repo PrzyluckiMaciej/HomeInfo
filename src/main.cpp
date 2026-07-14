@@ -22,7 +22,7 @@ void printBootSummary() {
   Serial.println("Pin map:");
   Serial.printf("  I2C SDA/SCL: %d/%d\n", PIN_I2C_SDA, PIN_I2C_SCL);
   Serial.printf("  DHT11: %d, DS18B20: %d\n", PIN_DHT, PIN_ONEWIRE);
-  Serial.printf("  BTN: %d/%d, LED: %d\n", PIN_BTN_NEXT, PIN_BTN_MODE,
+  Serial.printf("  BTN prev/next: %d/%d, LED: %d\n", PIN_BTN_PREV, PIN_BTN_NEXT,
                 PIN_LED_STATUS);
   Serial.println();
 }
@@ -68,12 +68,12 @@ void loop() {
   sensors.loop();
   inputs.loop();
 
-  if (inputs.wasNextPressed()) {
-    display.nextScreen();
+  if (inputs.wasPrevPressed()) {
+    display.prevScreen();
   }
 
-  if (inputs.consumeNtpResyncRequest() && wifi.isConnected()) {
-    timeService.forceResync();
+  if (inputs.wasNextPressed()) {
+    display.nextScreen();
   }
 
   inputs.updateLed(wifi.isConnected(), wifi.isConnecting(), sensors.isHealthy());

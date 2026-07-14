@@ -20,6 +20,6 @@ private:
   uint32_t _bootMs = 0;
   uint32_t _lastSyncMs = 0;
 
-  void applyTimezone();
+  void startNtpSync();
   bool waitForSync(uint32_t timeoutMs);
 };

@@ -4,9 +4,9 @@
 
 #include "config.h"
 
-void TimeService::applyTimezone() {
-  setenv("TZ", TZ_INFO, 1);
-  tzset();
+void TimeService::startNtpSync() {
+  // configTime() overwrites TZ with "UTC0"; configTzTime keeps our DST rules.
+  configTzTime(TZ_INFO, NTP_SERVER_PRIMARY, NTP_SERVER_SECONDARY);
 }
 
 bool TimeService::waitForSync(uint32_t timeoutMs) {
@@ -23,9 +23,7 @@ bool TimeService::waitForSync(uint32_t timeoutMs) {
 
 void TimeService::begin() {
   _bootMs = millis();
-  applyTimezone();
-
-  configTime(0, 0, NTP_SERVER_PRIMARY, NTP_SERVER_SECONDARY);
+  startNtpSync();
   Serial.println("[Time] Waiting for NTP sync...");
 
   _synced = waitForSync(10000);
@@ -55,7 +53,7 @@ void TimeService::loop() {
 
   if ((now - _lastSyncMs) >= NTP_RESYNC_INTERVAL) {
     Serial.println("[Time] Periodic NTP resync");
-    configTime(0, 0, NTP_SERVER_PRIMARY, NTP_SERVER_SECONDARY);
+    startNtpSync();
     if (waitForSync(5000)) {
       _lastSyncMs = now;
     }
@@ -64,7 +62,7 @@ void TimeService::loop() {
 
 void TimeService::forceResync() {
   Serial.println("[Time] Force NTP resync requested");
-  configTime(0, 0, NTP_SERVER_PRIMARY, NTP_SERVER_SECONDARY);
+  startNtpSync();
   _synced = waitForSync(10000);
   _lastSyncMs = millis();
 }

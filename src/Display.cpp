@@ -3,6 +3,7 @@
 #include "Sensors.h"
 #include "TimeService.h"
 #include "WifiManager.h"
+
 DisplayManager::DisplayManager()
     : _display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET) {}
 
@@ -30,17 +31,18 @@ uint8_t DisplayManager::scanI2CAddress() {
 
 bool DisplayManager::begin() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  Wire.setClock(100000);
   _detectedAddr = scanI2CAddress();
 
-  if (!_display.begin(SSD1306_SWITCHCAPVCC, _detectedAddr)) {
-    Serial.println("[Display] SSD1306 init failed");
+  if (!_display.begin(_detectedAddr, true)) {
+    Serial.println("[Display] SH1106 init failed");
     return false;
   }
 
   _display.clearDisplay();
-  _display.setTextColor(SSD1306_WHITE);
+  _display.setTextColor(SH110X_WHITE);
   _display.display();
-  Serial.printf("[Display] Initialized at 0x%02X\n", _detectedAddr);
+  Serial.printf("[Display] SH1106 initialized at 0x%02X\n", _detectedAddr);
   return true;
 }
 
@@ -71,9 +73,9 @@ void DisplayManager::drawClock(const TimeService &time,
   _display.print("HomeInfo");
 
   if (wifi.isConnected()) {
-    _display.fillCircle(118, 4, 3, SSD1306_WHITE);
+    _display.fillCircle(118, 4, 3, SH110X_WHITE);
   } else {
-    _display.drawCircle(118, 4, 3, SSD1306_WHITE);
+    _display.drawCircle(118, 4, 3, SH110X_WHITE);
   }
 
   _display.setTextSize(4);
@@ -123,7 +125,8 @@ void DisplayManager::drawClimate(const Sensors &sensors) {
 
 void DisplayManager::drawStatus(const TimeService &time,
                                 const Sensors &sensors,
-                                const WifiManager &wifi) {  char uptimeBuf[20];
+                                const WifiManager &wifi) {
+  char uptimeBuf[20];
   time.getUptimeString(uptimeBuf, sizeof(uptimeBuf));
 
   _display.setTextSize(1);
@@ -146,7 +149,8 @@ void DisplayManager::drawStatus(const TimeService &time,
 
 void DisplayManager::render(const TimeService &time, const Sensors &sensors,
                             const WifiManager &wifi) {
-  const uint32_t refreshInterval =      (_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH : DISPLAY_REFRESH * 2;
+  const uint32_t refreshInterval =
+      (_screen == SCREEN_CLOCK) ? DISPLAY_REFRESH : DISPLAY_REFRESH * 2;
 
   if (!needsRefresh(refreshInterval)) {
     return;
@@ -163,7 +167,8 @@ void DisplayManager::render(const TimeService &time, const Sensors &sensors,
     break;
   case SCREEN_STATUS:
     drawStatus(time, sensors, wifi);
-    break;  default:
+    break;
+  default:
     break;
   }
 

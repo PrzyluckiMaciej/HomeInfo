@@ -1,11 +1,18 @@
 #include "WifiManager.h"
 
+#include <esp_wifi.h>
+
 #include "config.h"
 #include "wifi_credentials.h"
 
 void WifiManager::begin() {
+  WiFi.persistent(false);
   WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(false);
+  WiFi.setAutoReconnect(true);
+  WiFi.setSleep(false);
+
+  esp_wifi_set_ps(WIFI_PS_NONE);
+
   connect();
 }
 
@@ -44,8 +51,14 @@ void WifiManager::loop() {
     return;
   }
 
-  Serial.println("[WiFi] Reconnecting...");
-  connect();
+  _lastReconnectAttempt = now;
+  _connecting = true;
+  Serial.println("[WiFi] Connection lost, reconnecting...");
+
+  WiFi.disconnect(false);
+  delay(100);
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  _connecting = false;
 }
 
 bool WifiManager::isConnected() const {

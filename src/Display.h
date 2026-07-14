@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
+#include <Adafruit_SH110X.h>
 #include <Arduino.h>
 #include <Wire.h>
 
@@ -30,7 +30,7 @@ public:
               const WifiManager &wifi);
 
 private:
-  Adafruit_SSD1306 _display;
+  Adafruit_SH1106G _display;
   ScreenId _screen = SCREEN_CLOCK;
   uint32_t _lastRenderMs = 0;
   uint8_t _detectedAddr = OLED_I2C_ADDR;

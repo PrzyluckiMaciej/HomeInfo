@@ -1,0 +1,47 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "PlatformIO: Build",
+        "type": "shell",
+        "command": "pio run",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "group": {
+          "kind": "build",
+          "isDefault": true
+        },
+        "problemMatcher": "$gcc"
+      },
+      {
+        "label": "PlatformIO: Upload",
+        "type": "shell",
+        "command": "pio run -t upload",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": "$gcc"
+      },
+      {
+        "label": "PlatformIO: Monitor",
+        "type": "shell",
+        "command": "pio device monitor",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "isBackground": true,
+        "problemMatcher": []
+      },
+      {
+        "label": "PlatformIO: Upload and Monitor",
+        "type": "shell",
+        "command": "pio run -t upload -t monitor",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "isBackground": true,
+        "problemMatcher": "$gcc"
+      }
+    ]
+  }
